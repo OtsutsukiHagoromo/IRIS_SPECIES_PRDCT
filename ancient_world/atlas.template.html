@@ -1,0 +1,521 @@
+<title>Deep Time Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#E7EBEC; --surface:#F5F7F7; --sunk:#E1E9EB;
+  --ink:#14202A; --ink2:#516670; --ink3:#7C8E96;
+  --line:#C4CFD1; --line2:#D8E0E1;
+  --land:#C9D4D0; --landline:#8FA3A0;
+  --est:#1F6F62; --deb:#A8701A; --con:#A6402C;
+  --accent:#1F6F62;
+  --f-display:"Spectral",Georgia,serif;
+  --f-body:"IBM Plex Sans",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0F1518; --surface:#161E22; --sunk:#0B1013;
+    --ink:#E7EDEE; --ink2:#93A6AC; --ink3:#6B7D84;
+    --line:#2A363B; --line2:#212C31;
+    --land:#1E282C; --landline:#35464C;
+    --est:#54B6A2; --deb:#D8A341; --con:#D4705A;
+    --accent:#54B6A2;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0F1518; --surface:#161E22; --sunk:#0B1013;
+  --ink:#E7EDEE; --ink2:#93A6AC; --ink3:#6B7D84;
+  --line:#2A363B; --line2:#212C31;
+  --land:#1E282C; --landline:#35464C;
+  --est:#54B6A2; --deb:#D8A341; --con:#D4705A;
+  --accent:#54B6A2;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);
+  font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;text-wrap:balance;margin:0}
+.wrap{display:flex;flex-direction:column;min-height:100vh}
+
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;
+  padding:14px 20px 12px;border-bottom:1px solid var(--line)}
+header h1{font-size:23px;letter-spacing:-.01em}
+header p{margin:0;color:var(--ink2);max-width:62ch;font-size:13px}
+.tiers{display:flex;gap:14px;margin-left:auto;font-size:11.5px;color:var(--ink2);
+  font-family:var(--f-mono)}
+.tiers span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.dot.established{background:var(--est)} .dot.debated{background:var(--deb)}
+.dot.contested{background:var(--con)}
+
+.stage{display:grid;grid-template-columns:230px minmax(0,1fr) 300px;flex:1;min-height:0}
+.rail,.detail{background:var(--surface);overflow-y:auto;max-height:calc(100vh - 62px)}
+.rail{border-right:1px solid var(--line)}
+.detail{border-left:1px solid var(--line)}
+.pad{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.pad+.pad{border-top:1px solid var(--line2)}
+.eyebrow{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--ink3)}
+label.chk{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--ink2)}
+label.chk:hover{color:var(--ink)}
+label.chk input{accent-color:var(--accent);margin:0}
+.count{margin-left:auto;font-family:var(--f-mono);font-size:11px;color:var(--ink3);
+  font-variant-numeric:tabular-nums}
+input[type=search]{width:100%;padding:7px 9px;border:1px solid var(--line);
+  border-radius:3px;background:var(--paper);color:var(--ink);font:inherit;font-size:13px}
+input:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,
+input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.mapwrap{position:relative;background:var(--sunk);min-height:0;overflow:hidden;
+  display:flex;align-items:center;justify-content:center}
+svg#map{width:100%;height:auto;max-height:100%;display:block;cursor:grab;touch-action:none}
+svg#map.drag{cursor:grabbing}
+.land{fill:var(--land);stroke:var(--landline);stroke-width:1.2}
+.grat{stroke:var(--line);opacity:.35;fill:none}
+.mapui{position:absolute;left:12px;top:12px;display:flex;gap:6px}
+.mapui button{width:28px;height:28px;border:1px solid var(--line);background:var(--surface);
+  color:var(--ink2);border-radius:3px;cursor:pointer;font-size:15px;line-height:1;font-family:var(--f-mono)}
+.mapui button:hover{color:var(--ink);border-color:var(--ink3)}
+.yearbadge{position:absolute;right:12px;top:12px;font-family:var(--f-mono);font-size:12px;
+  background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:5px 9px;
+  color:var(--ink);font-variant-numeric:tabular-nums}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);
+  border-radius:3px;padding:5px 8px;font-size:12px;max-width:230px;box-shadow:0 2px 10px rgba(0,0,0,.18);
+  opacity:0;transition:opacity .1s}
+.tip b{font-weight:600}
+.tip em{font-style:normal;color:var(--ink3);font-family:var(--f-mono);font-size:11px}
+
+.site{cursor:pointer}
+.site circle{stroke:var(--surface)}
+.site.off{opacity:.16}
+.site.hidden{display:none}
+.link{fill:none;stroke-linecap:round}
+.link.off{opacity:.05}
+
+.detail h2{font-size:18px;margin-bottom:2px;line-height:1.25}
+.detail .meta{font-family:var(--f-mono);font-size:11.5px;color:var(--ink3);line-height:1.7}
+.detail p{margin:0}
+.tag{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);
+  border-radius:999px;padding:2px 9px;font-size:11px;font-family:var(--f-mono);color:var(--ink2)}
+.srcs{font-size:11.5px;color:var(--ink3);font-family:var(--f-mono);line-height:1.55}
+.conn{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px solid var(--line2);cursor:pointer}
+.conn:hover .conn-name{text-decoration:underline}
+.conn-name{font-size:13px;font-weight:500}
+.conn-meta{font-family:var(--f-mono);font-size:10.5px;color:var(--ink3);
+  letter-spacing:.04em;text-transform:uppercase}
+.conn-ev{font-size:12px;color:var(--ink2);line-height:1.45}
+.empty{color:var(--ink3);font-size:13px}
+
+footer{border-top:1px solid var(--line);background:var(--surface)}
+.timebar{display:flex;align-items:center;gap:14px;padding:10px 20px 4px}
+.timebar button{border:1px solid var(--line);background:var(--paper);color:var(--ink);
+  border-radius:3px;padding:5px 11px;cursor:pointer;font:inherit;font-size:12.5px}
+.timebar button:hover{border-color:var(--ink3)}
+input[type=range]{flex:1;accent-color:var(--accent);height:22px}
+.yearout{font-family:var(--f-mono);font-size:15px;min-width:118px;text-align:right;
+  font-variant-numeric:tabular-nums}
+.lanes{width:100%;display:block;padding:0 20px 12px}
+.lane-label{font-family:var(--f-mono);font-size:10px;fill:var(--ink3);letter-spacing:.05em;
+  text-transform:uppercase}
+.tick{stroke:var(--line);stroke-width:1}
+.ticklabel{font-family:var(--f-mono);font-size:10px;fill:var(--ink3)}
+.bar{cursor:pointer}
+.cursor{stroke:var(--accent);stroke-width:1.5}
+
+@media (max-width:1000px){
+  .stage{grid-template-columns:1fr}
+  .rail,.detail{max-height:none;border:0;border-top:1px solid var(--line)}
+  .mapwrap{height:56vh}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Deep Time Atlas</h1>
+  <p>Sites and the claimed connections between them, from the first stone tools to the last
+     islands settled. Move through time; every claim carries its evidence tier and its source.</p>
+  <div class="tiers">
+    <span><i class="dot established"></i>established</span>
+    <span><i class="dot debated"></i>debated</span>
+    <span><i class="dot contested"></i>contested</span>
+  </div>
+</header>
+
+<div class="stage">
+  <aside class="rail">
+    <div class="pad">
+      <span class="eyebrow">Search</span>
+      <input type="search" id="q" placeholder="site, culture, country" autocomplete="off">
+    </div>
+    <div class="pad" id="conf-filters">
+      <span class="eyebrow">Evidence tier</span>
+    </div>
+    <div class="pad" id="kind-filters">
+      <span class="eyebrow">Kind of connection</span>
+    </div>
+    <div class="pad">
+      <span class="eyebrow">Open questions</span>
+      <p style="margin:0;color:var(--ink2);font-size:12.5px">Sites carrying no connection yet.
+         Each one is a gap to research, not a site that stood alone.</p>
+      <div id="unlinked" class="srcs"></div>
+    </div>
+  </aside>
+
+  <div class="mapwrap">
+    <svg id="map" viewBox="0 0 3600 1800" preserveAspectRatio="xMidYMid meet" role="img"
+         aria-label="World map of archaeological sites active at the selected date">
+      <g id="grat" class="grat"></g>
+      <path class="land" d="__COASTLINES__"></path>
+      <g id="links"></g>
+      <g id="sites"></g>
+    </svg>
+    <div class="mapui">
+      <button id="zin" title="Zoom in" aria-label="Zoom in">+</button>
+      <button id="zout" title="Zoom out" aria-label="Zoom out">&minus;</button>
+      <button id="zreset" title="Reset view" aria-label="Reset view">&#9635;</button>
+    </div>
+    <div class="yearbadge" id="badge"></div>
+    <div class="tip" id="tip"></div>
+  </div>
+
+  <aside class="detail" id="detail"></aside>
+</div>
+
+<footer>
+  <div class="timebar">
+    <button id="play" aria-label="Play through time">Play</button>
+    <input type="range" id="slider" min="0" max="1000" value="1000" aria-label="Year">
+    <output class="yearout" id="yearout"></output>
+  </div>
+  <svg class="lanes" id="lanes" role="img" aria-label="Timeline of site occupation spans by region"></svg>
+</footer>
+</div>
+
+<script>
+const DATA = __DATA__;
+const S = DATA.sites, L = DATA.links;
+const byId = Object.fromEntries(S.map(s => [s.id, s]));
+const KINDS = [...new Set(L.map(l => l.kind))].sort();
+const CONFS = ["established", "debated", "contested"];
+const COLOR = { established: "var(--est)", debated: "var(--deb)", contested: "var(--con)" };
+
+/* ---- time: log scale on years-before-2000, so 3.3 Ma and 500 BCE share one slider ---- */
+const BP = y => 2000 - y;
+const U_MIN = Math.log10(500), U_MAX = Math.log10(3.5e6);
+const posToYear = p => Math.round(2000 - Math.pow(10, U_MAX - (U_MAX - U_MIN) * (p / 1000)));
+const yearToPos = y => (U_MAX - Math.log10(Math.max(500, BP(y)))) / (U_MAX - U_MIN) * 1000;
+function fmtYear(y) {
+  const a = Math.abs(y);
+  if (a >= 1e6) return (a / 1e6).toFixed(1).replace(/\.0$/, "") + " Ma " + (y < 0 ? "ago" : "");
+  if (a >= 1e4) return (a / 1e3).toFixed(0) + "k " + (y < 0 ? "BCE" : "CE");
+  return a.toLocaleString() + " " + (y < 0 ? "BCE" : "CE");
+}
+const span = s => fmtYear(s.t0) + (s.t0 === s.t1 ? "" : " – " + fmtYear(s.t1));
+
+/* ---- projection ---- */
+const px = lon => (lon + 180) * 10, py = lat => (90 - lat) * 10;
+
+const state = {
+  year: -3000,
+  confs: new Set(CONFS),
+  kinds: new Set(KINDS),
+  q: "",
+  sel: null,
+  vb: { x: 0, y: 0, w: 3600, h: 1800 },
+};
+
+/* ---- build filter controls ---- */
+function chk(box, id, label, on, count) {
+  const l = document.createElement("label");
+  l.className = "chk";
+  l.innerHTML = `<input type="checkbox" ${on ? "checked" : ""} value="${id}">
+    <span>${label}</span><span class="count">${count}</span>`;
+  box.appendChild(l);
+  return l.querySelector("input");
+}
+CONFS.forEach(c => {
+  const n = S.filter(s => s.conf === c).length + L.filter(l => l.conf === c).length;
+  const i = chk(document.getElementById("conf-filters"), c,
+    `<i class="dot ${c}"></i> ${c}`, true, n);
+  i.onchange = () => { i.checked ? state.confs.add(c) : state.confs.delete(c); render(); };
+});
+KINDS.forEach(k => {
+  const n = L.filter(l => l.kind === k).length;
+  const i = chk(document.getElementById("kind-filters"), k, k, true, n);
+  i.onchange = () => { i.checked ? state.kinds.add(k) : state.kinds.delete(k); render(); };
+});
+document.getElementById("unlinked").textContent =
+  DATA.unlinked.map(id => byId[id].name).join(" · ");
+document.getElementById("q").oninput = e => { state.q = e.target.value.toLowerCase().trim(); render(); };
+
+/* ---- graticule ---- */
+{
+  const g = document.getElementById("grat");
+  let d = "";
+  for (let lon = -180; lon <= 180; lon += 30) d += `M${px(lon)},0L${px(lon)},1800`;
+  for (let lat = -60; lat <= 60; lat += 30) d += `M0,${py(lat)}L3600,${py(lat)}`;
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", d);
+  g.appendChild(p);
+}
+
+/* ---- static map layers ---- */
+const NS = "http://www.w3.org/2000/svg";
+const gLinks = document.getElementById("links"), gSites = document.getElementById("sites");
+const linkEls = L.map(l => {
+  const p = document.createElementNS(NS, "path");
+  p.setAttribute("class", "link");
+  p.setAttribute("stroke", COLOR[l.conf]);
+  if (l.conf !== "established") p.setAttribute("stroke-dasharray", "14 12");
+  gLinks.appendChild(p);
+  return p;
+});
+const siteEls = S.map(s => {
+  const g = document.createElementNS(NS, "g");
+  g.setAttribute("class", "site");
+  const c = document.createElementNS(NS, "circle");
+  c.setAttribute("cx", px(s.lon)); c.setAttribute("cy", py(s.lat));
+  c.setAttribute("fill", COLOR[s.conf]);
+  g.appendChild(c);
+  g.onclick = () => { if (!suppressClick) select(s.id); };
+  g.onmouseenter = e => showTip(e, s);
+  g.onmousemove = e => showTip(e, s);
+  g.onmouseleave = hideTip;
+  gSites.appendChild(g);
+  return { g, c, s };
+});
+
+/* ---- tooltip ---- */
+const tip = document.getElementById("tip"), mapwrap = document.querySelector(".mapwrap");
+function showTip(e, s) {
+  const r = mapwrap.getBoundingClientRect();
+  tip.innerHTML = `<b>${s.name}</b><br><em>${span(s)} · ${s.culture}</em>`;
+  tip.style.opacity = 1;
+  const x = Math.min(e.clientX - r.left + 14, r.width - 244);
+  tip.style.left = x + "px";
+  tip.style.top = (e.clientY - r.top + 14) + "px";
+}
+function hideTip() { tip.style.opacity = 0; }
+
+/* ---- link geometry, wrapping the antimeridian the short way ---- */
+function arc(x1, y1, x2, y2) {
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+  const bow = Math.min(len * 0.16, 260);
+  return `M${x1},${y1} Q${mx - dy / len * bow},${my + dx / len * bow} ${x2},${y2}`;
+}
+function linkPath(a, b) {
+  let x1 = px(a.lon), x2 = px(b.lon);
+  const y1 = py(a.lat), y2 = py(b.lat);
+  if (Math.abs(x2 - x1) > 1800) {
+    const shifted = x2 > x1 ? x2 - 3600 : x2 + 3600;
+    return arc(x1, y1, shifted, y2) + " " + arc(x1 + (shifted > x1 ? -3600 : 3600), y1, x2, y2);
+  }
+  return arc(x1, y1, x2, y2);
+}
+
+/* ---- render ---- */
+function matches(s) {
+  if (!state.q) return true;
+  return (s.name + " " + s.culture + " " + s.country + " " + s.region + " " + s.cat)
+    .toLowerCase().includes(state.q);
+}
+function render() {
+  const y = state.year, k = state.vb.w / 3600;
+  siteEls.forEach(({ g, c, s }) => {
+    const shown = state.confs.has(s.conf) && matches(s);
+    g.classList.toggle("hidden", !shown);
+    const live = y >= s.t0 && y <= s.t1;
+    g.classList.toggle("off", !live);
+    const sel = state.sel === s.id;
+    c.setAttribute("r", (sel ? 10 : live ? 6.5 : 4.5) * k);
+    c.setAttribute("stroke-width", (sel ? 3 : 1.5) * k);
+  });
+  L.forEach((l, i) => {
+    const a = byId[l.s], b = byId[l.t];
+    const shown = state.kinds.has(l.kind) && state.confs.has(l.conf)
+      && state.confs.has(a.conf) && state.confs.has(b.conf)
+      && (!state.q || matches(a) || matches(b));
+    const live = y >= l.t0 && y <= l.t1;
+    const touch = state.sel === l.s || state.sel === l.t;
+    const el = linkEls[i];
+    el.style.display = shown ? "" : "none";
+    if (!shown) return;
+    el.setAttribute("d", linkPath(a, b));
+    el.classList.toggle("off", !live && !touch);
+    el.setAttribute("stroke-width", (touch ? 5 : live ? 3 : 2) * k);
+    el.setAttribute("opacity", touch ? 1 : live ? .75 : .3);
+  });
+  document.getElementById("yearout").textContent = fmtYear(y);
+  const liveCount = S.filter(s => y >= s.t0 && y <= s.t1 && state.confs.has(s.conf)).length;
+  document.getElementById("badge").textContent = `${liveCount} sites occupied`;
+  drawCursor();
+}
+
+/* ---- detail panel ---- */
+function select(id) {
+  state.sel = state.sel === id ? null : id;
+  paintDetail();
+  render();
+}
+function paintDetail() {
+  const d = document.getElementById("detail");
+  if (!state.sel) {
+    d.innerHTML = `<div class="pad"><span class="eyebrow">Reading the map</span>
+      <p style="color:var(--ink2)">Each dot is a site, sized by whether it was occupied at the
+      selected date. Each arc is a claimed connection — a traded material, a crop package, a
+      script, a technology, a migration — drawn solid when the evidence is settled and dashed
+      when it is not.</p>
+      <p style="color:var(--ink2)">Select a site to see what it is claimed to connect to, and
+      on what evidence.</p></div>`;
+    return;
+  }
+  const s = byId[state.sel];
+  const mine = L.map((l, i) => ({ l, i })).filter(({ l }) => l.s === s.id || l.t === s.id)
+    .filter(({ l }) => state.kinds.has(l.kind) && state.confs.has(l.conf));
+  d.innerHTML = `<div class="pad">
+      <span class="eyebrow">${s.region} · ${s.country}</span>
+      <h2>${s.name}</h2>
+      <div class="meta">${span(s)}<br>${s.culture} · ${s.cat}</div>
+      <div><span class="tag"><i class="dot ${s.conf}"></i>${s.conf}</span></div>
+      <p>${s.note}</p>
+      <div class="srcs">${s.src}</div>
+    </div>
+    <div class="pad">
+      <span class="eyebrow">Connections (${mine.length})</span>
+      ${mine.length ? mine.map(({ l }) => {
+        const other = byId[l.s === s.id ? l.t : l.s];
+        const dir = l.dir ? (l.s === s.id ? "→ " : "← ") : "↔ ";
+        return `<div class="conn" data-go="${other.id}">
+          <div class="conn-name">${dir}${other.name}</div>
+          <div class="conn-meta" style="color:${COLOR[l.conf]}">${l.kind} · ${l.conf} · ${fmtYear(l.t0)}–${fmtYear(l.t1)}</div>
+          <div class="conn-ev">${l.ev}</div>
+          <div class="srcs">${l.src}</div>
+        </div>`;
+      }).join("") : `<p class="empty">Nothing linked yet — a gap in the dataset, not in the past.</p>`}
+    </div>`;
+  d.querySelectorAll("[data-go]").forEach(el => el.onclick = () => select(el.dataset.go));
+  d.scrollTop = 0;
+}
+
+/* ---- timeline lanes ---- */
+const lanes = document.getElementById("lanes");
+const LANE_PAD = { l: 118, r: 8, t: 16, b: 16 };
+let laneRows = [], laneW = 900;
+function layoutLanes() {
+  laneW = lanes.clientWidth || 900;
+  const inner = laneW - LANE_PAD.l - LANE_PAD.r;
+  const X = y => LANE_PAD.l + (U_MAX - Math.log10(Math.max(500, BP(y)))) / (U_MAX - U_MIN) * inner;
+  laneRows = [];
+  let y = LANE_PAD.t, parts = [];
+  const TICKS = [-3000000, -300000, -30000, -10000, -3000, -1000, 0, 1000];
+  DATA.macroOrder.forEach(m => {
+    const group = S.filter(s => s.macro === m).sort((a, b) => a.t0 - b.t0);
+    if (!group.length) return;
+    const rowEnds = [];               // greedy lane packing: one sub-row per overlap depth
+    group.forEach(s => {
+      const x1 = X(s.t0), x2 = Math.max(X(s.t1), x1 + 3);
+      let r = rowEnds.findIndex(end => end < x1 - 3);
+      if (r < 0) { r = rowEnds.length; rowEnds.push(0); }
+      rowEnds[r] = x2;
+      parts.push({ s, x1, x2, y: y + r * 8 });
+    });
+    laneRows.push({ m, y0: y });
+    y += rowEnds.length * 8 + 10;
+  });
+  const H = y + LANE_PAD.b;
+  lanes.setAttribute("viewBox", `0 0 ${laneW} ${H}`);
+  lanes.setAttribute("height", H);
+  lanes.innerHTML = TICKS.map(v =>
+      `<line class="tick" x1="${X(v)}" y1="${LANE_PAD.t - 8}" x2="${X(v)}" y2="${H - LANE_PAD.b}"></line>`).join("")
+    + laneRows.map(r => `<text class="lane-label" x="8" y="${r.y0 + 9}">${r.m}</text>`).join("")
+    + TICKS.map(t =>
+        `<text class="ticklabel" x="${X(t) + 3}" y="${H - 4}">${fmtYear(t)}</text>`).join("")
+    + parts.map(p => `<rect class="bar" x="${p.x1}" y="${p.y}" width="${p.x2 - p.x1}" height="5.5"
+        rx="1.5" fill="${COLOR[p.s.conf]}" opacity=".72" data-id="${p.s.id}"><title>${p.s.name} · ${span(p.s)}</title></rect>`).join("")
+    + `<line class="cursor" id="cursor" x1="0" y1="${LANE_PAD.t - 8}" x2="0" y2="${H - LANE_PAD.b}"></line>`;
+  lanes.querySelectorAll("[data-id]").forEach(el => el.onclick = () => select(el.dataset.id));
+  lanes.laneX = X;
+  drawCursor();
+}
+function drawCursor() {
+  const c = document.getElementById("cursor");
+  if (!c || !lanes.laneX) return;
+  const x = lanes.laneX(state.year);
+  c.setAttribute("x1", x); c.setAttribute("x2", x);
+}
+
+/* ---- slider + play ---- */
+const slider = document.getElementById("slider");
+slider.oninput = () => { state.year = posToYear(+slider.value); render(); };
+let timer = null;
+const playBtn = document.getElementById("play");
+playBtn.onclick = () => {
+  if (timer) { clearInterval(timer); timer = null; playBtn.textContent = "Play"; return; }
+  playBtn.textContent = "Pause";
+  if (+slider.value >= 1000) slider.value = 0;
+  timer = setInterval(() => {
+    slider.value = Math.min(1000, +slider.value + 2);
+    state.year = posToYear(+slider.value);
+    render();
+    if (+slider.value >= 1000) { clearInterval(timer); timer = null; playBtn.textContent = "Play"; }
+  }, 40);
+};
+
+/* ---- map pan & zoom ---- */
+const map = document.getElementById("map");
+function applyVB() {
+  const v = state.vb;
+  map.setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`);
+  render();
+}
+function zoom(f, cx = state.vb.x + state.vb.w / 2, cy = state.vb.y + state.vb.h / 2) {
+  const v = state.vb, nw = Math.min(3600, Math.max(180, v.w * f));
+  const k = nw / v.w;
+  v.x = cx - (cx - v.x) * k; v.y = cy - (cy - v.y) * k;
+  v.w = nw; v.h = nw / 2;
+  v.x = Math.max(-v.w / 2, Math.min(3600 - v.w / 2, v.x));
+  v.y = Math.max(-v.h / 2, Math.min(1800 - v.h / 2, v.y));
+  applyVB();
+}
+document.getElementById("zin").onclick = () => zoom(1 / 1.6);
+document.getElementById("zout").onclick = () => zoom(1.6);
+document.getElementById("zreset").onclick = () => { state.vb = { x: 0, y: 0, w: 3600, h: 1800 }; applyVB(); };
+map.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = map.getBoundingClientRect(), v = state.vb;
+  const cx = v.x + (e.clientX - r.left) / r.width * v.w;
+  const cy = v.y + (e.clientY - r.top) / r.height * v.h;
+  zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, cx, cy);
+}, { passive: false });
+let drag = null, suppressClick = false;
+map.addEventListener("pointerdown", e => {
+  drag = { x: e.clientX, y: e.clientY, vx: state.vb.x, vy: state.vb.y, moved: false };
+});
+addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 4) return;   // let clicks through
+  drag.moved = true;
+  map.classList.add("drag");
+  const r = map.getBoundingClientRect();
+  state.vb.x = drag.vx - dx / r.width * state.vb.w;
+  state.vb.y = drag.vy - dy / r.height * state.vb.h;
+  applyVB();
+});
+addEventListener("pointerup", () => {
+  suppressClick = drag && drag.moved;
+  drag = null;
+  map.classList.remove("drag");
+  setTimeout(() => { suppressClick = false; }, 0);
+});
+
+/* ---- go ---- */
+slider.value = yearToPos(state.year);
+layoutLanes();
+paintDetail();
+applyVB();
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(layoutLanes, 150); });
+</script>
